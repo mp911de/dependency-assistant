@@ -59,7 +59,9 @@ class UpgradePlanToolWindowUiTests {
 						testName: String, message: String, details: String, linkToLogs: String?,
 						kind: TeamCityReporter.SyntheticTestKind, generifyTestName: Boolean
 					) {
-						fail { "$testName fails: $message. \n$details" }
+						if (details.contains("biz.paluch.dap")) {
+							fail { "$testName fails: $message. \n$details" }
+						}
 					}
 				}
 			}

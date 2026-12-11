@@ -39,14 +39,14 @@ jobs:
           key: ide-${{ hashFiles('build.gradle.kts') }}
 
       - name: Setup virtual display
-        run: sudo apt-get update && sudo apt-get install -y xvfb libxi6 libxtst6
+        run: sudo apt-get update && sudo apt-get install -y xvfb libxi6 libxtst6 libegl1
 
       - name: Run UI tests
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew testUi -Porg.jetbrains.intellij.platform.downloadSources=false
+        run: ./gradlew testUi -Porg.jetbrains.intellij.platform.downloadSources=false
 
       - name: Capture UI test evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: ${{ always() && !env.ACT }}
         with:
           name: ui-tests
           path: |
