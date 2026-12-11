@@ -27,13 +27,14 @@ import biz.paluch.dap.ticket.Ticket;
 import biz.paluch.dap.ticket.TicketRepository;
 import biz.paluch.dap.ticket.TicketState;
 import biz.paluch.dap.ticket.TicketSystem;
-import biz.paluch.dap.util.StepsProgressIndicator;
 import biz.paluch.dap.util.TaskScope;
 import biz.paluch.dap.util.TaskScope.Subtask;
 import biz.paluch.dap.util.WeightedStepsProgressIndicator;
+import com.intellij.concurrency.SensitiveProgressWrapper;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.progress.ProgressIndicator;
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.util.NlsContexts;
 import org.jspecify.annotations.Nullable;
@@ -123,18 +124,21 @@ abstract class TicketTaskSupport extends Task.Backgroundable {
 			for (PlannedUpgrade item : pending) {
 				scope.fork(() -> {
 
-					if (taskFailure.get() != null) {
-						steps.nextStep();
-						return null;
-					}
 					try {
-						doRun(repository, openStates, steps, item);
+						if (taskFailure.get() != null) {
+							return null;
+						}
+						SensitiveProgressWrapper wrapper = new SensitiveProgressWrapper(steps);
+						ProgressManager.getInstance()
+								.runProcess(() -> doRun(repository, openStates, wrapper, item), wrapper);
 					} catch (TicketFailure e) {
 						taskFailure.compareAndSet(null, e);
 					} catch (ProcessCanceledException e) {
 						throw e;
 					} catch (Exception e) {
 						throw new RuntimeException(e);
+					} finally {
+						steps.nextStep();
 					}
 					return null;
 				});
@@ -167,7 +171,7 @@ abstract class TicketTaskSupport extends Task.Backgroundable {
 	 * Perform the task using the given {@link TicketRepository} for the
 	 * {@link PlannedUpgrade item}.
 	 */
-	abstract void doRun(TicketRepository repository, List<TicketState> openStates, StepsProgressIndicator indicator,
+	abstract void doRun(TicketRepository repository, List<TicketState> openStates, ProgressIndicator indicator,
 			PlannedUpgrade item);
 
 	/**

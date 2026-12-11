@@ -26,8 +26,8 @@ import biz.paluch.dap.ticket.Ticket;
 import biz.paluch.dap.ticket.TicketRepository;
 import biz.paluch.dap.ticket.TicketState;
 import biz.paluch.dap.util.MessageBundle;
-import biz.paluch.dap.util.StepsProgressIndicator;
 import com.intellij.openapi.progress.ProcessCanceledException;
+import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.util.text.HtmlBuilder;
 import com.intellij.openapi.util.text.HtmlChunk;
 
@@ -54,7 +54,7 @@ class FindOrCreateUpgradeTickets extends TicketTaskSupport {
 	}
 
 	@Override
-	void doRun(TicketRepository repository, List<TicketState> openStates, StepsProgressIndicator indicator,
+	void doRun(TicketRepository repository, List<TicketState> openStates, ProgressIndicator indicator,
 			PlannedUpgrade item) {
 
 		String title = service.getTicketTitle(item);
@@ -79,8 +79,6 @@ class FindOrCreateUpgradeTickets extends TicketTaskSupport {
 			failed.incrementAndGet();
 			log.warn("Failed to create or find ticket for " + title, e);
 			throw new TicketFailure(e, title);
-		} finally {
-			indicator.nextStep();
 		}
 	}
 
