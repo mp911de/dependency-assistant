@@ -1,0 +1,56 @@
+name: "[CI] 🖥️ UI Tests"
+on:
+  push:
+    branches: [ main, ui-tests ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ui-tests:
+    name: UI Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 25
+          distribution: temurin
+
+      - name: Fetch sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-cleanup: on-success
+
+      - name: Cache extracted IDE
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .intellijPlatform/ides
+          key: ide-${{ hashFiles('build.gradle.kts') }}
+
+      - name: Setup virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb libxi6 libxtst6
+
+      - name: Run UI tests
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew testUi -Porg.jetbrains.intellij.platform.downloadSources=false
+
+      - name: Capture UI test evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ui-tests
+          path: |
+            build/reports/ui-test-screenshots
+            build/reports/tests/testUi
+            out/ide-tests/tests/**/log
+          retention-days: 15

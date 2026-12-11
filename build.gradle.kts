@@ -1,11 +1,14 @@
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask
 import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jsoup.Jsoup
 import kotlin.streams.asSequence
 
 plugins {
 	id("java")
+	kotlin("jvm") version "2.4.20"
 	id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
@@ -60,6 +63,11 @@ dependencies {
 	testImplementation("junit:junit:4.13.2")
 
 	testImplementation("com.tngtech.archunit:archunit-junit5-api:1.5.1")
+
+	// Starter exposes Kodein at runtime only, the CIServer override compiles against it
+	"testUiCompileOnly"("org.kodein.di:kodein-di-jvm:7.26.1")
+	// Starter brings JUnit Vintage, which refuses discovery without the JUnit 4 API
+	"testUiRuntimeOnly"("junit:junit:4.13.2")
 
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testRuntimeOnly("com.tngtech.archunit:archunit-junit5-engine:1.5.1")
@@ -125,6 +133,10 @@ java {
 	}
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType<KotlinCompile>().configureEach {
+	compilerOptions.jvmTarget = JvmTarget.JVM_21
 }
 
 val runIdePyCharm = intellijPlatformTesting.runIde.register("runIdePyCharm") {
